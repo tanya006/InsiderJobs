@@ -1,0 +1,610 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>InsiderJobs – My Applications</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+        --blue:#1a5fff; --blue-light:#eff6ff; --purple:#3d1f8f;
+        --text:#111827; --muted:#6b7280; --border:#e5e7eb; --bg:#f9fafb; --white:#fff;
+        --green:#16a34a; --green-bg:#f0fdf4; --red:#dc2626; --red-bg:#fef2f2;
+        }
+        body { font-family:'Inter',sans-serif; color:var(--text); background:var(--white); display:flex; flex-direction:column; min-height:100vh; }
+
+        nav {
+        display:flex; align-items:center; justify-content:space-between;
+        padding:0 60px; height:64px; background:var(--white); border-bottom:1px solid var(--border);
+        position:sticky; top:0; z-index:200;
+        }
+        .logo { display:flex; align-items:center; gap:8px; text-decoration:none; }
+        .logo span { font-family:'Sora',sans-serif; font-weight:700; font-size:18px; color:var(--text); }
+        .logo span em { color:var(--blue); font-style:normal; }
+
+        .nav-right { display:flex; align-items:center; gap:24px; position:relative; }
+        .applied-link { font-size:14px; font-weight:600; color:var(--text); text-decoration:none; }
+        .applied-link:hover { color:var(--blue); }
+        .nav-sep { color:var(--border); font-size:18px; }
+        .hi-name { font-size:14px; font-weight:500; color:var(--text); }
+
+        /* .g-avatar { width:34px; height:34px; border-radius:50%; border:1.5px solid var(--border); display:flex; align-items:center; justify-content:center; background:#fff; cursor:pointer; }
+        .g-letter { font-family:'Sora',sans-serif; font-size:16px; font-weight:800; background:linear-gradient(135deg,#4285f4,#ea4335,#fbbc05,#34a853); -webkit-background-clip:text; -webkit-text-fill-color:transparent; } */
+
+        .u-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1.5px solid var(--border);
+            background: var(--blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14px;
+            color: #fff;
+        }
+
+        .profile-drop {
+        display:none; position:absolute; top:calc(100% + 10px); right:0;
+        background:#fff; border:1px solid var(--border); border-radius:12px;
+        box-shadow:0 8px 28px rgba(0,0,0,.12); min-width:160px; overflow:hidden; z-index:300;
+        }
+        .profile-drop.open { display:block; }
+        .profile-drop a { display:flex; align-items:center; gap:10px; padding:12px 16px; font-size:13.5px; font-weight:500; color:var(--text); text-decoration:none; transition:background .15s; }
+        .profile-drop a:hover { background:var(--bg); }
+        .profile-drop a.logout { color:var(--red); }
+        .profile-drop a svg { width:15px; height:15px; }
+
+        .avatar-grid{
+            display:none;
+            position:absolute;
+            top:130px;
+            left:160px;
+
+            width:420px;
+
+            background:#fff;
+            border:1px solid #e5e7eb;
+            border-radius:12px;
+
+            padding:15px;
+
+            grid-template-columns:repeat(5,1fr);
+            gap:10px;
+
+            box-shadow:0 10px 25px rgba(0,0,0,.12);
+
+            z-index:100;
+        }
+
+        .avatar-option{
+            cursor:pointer;
+        }
+
+        .avatar-option img{
+            width:50px;
+            height:50px;
+            border-radius:50%;
+            object-fit:cover;
+            border:3px solid transparent;
+            cursor:pointer;
+        }
+
+        .avatar-option input{
+            display:none;
+        }
+
+        .avatar-option input:checked + img{
+            border-color:#1a5fff;
+        }
+
+        .avatar-wrap{
+            position:relative;
+            display:inline-block;
+        }
+
+        .avatar-edit{
+            position:absolute;
+            right:4px;
+            bottom:4px;
+
+            width:32px;
+            height:32px;
+
+            border:none;
+            border-radius:50%;
+
+            background:#fff;
+            box-shadow:0 2px 10px rgba(0,0,0,.15);
+            border:1px solid #e5e7eb;
+
+            cursor:pointer;
+
+            display:flex;
+            align-items:center;
+            justify-content:center;
+
+            font-size:14px;
+        }
+
+        .avatar-edit:hover{
+            transform:scale(1.08);
+        }
+
+        .logout{
+            color:red;
+        }
+
+        .profile-card{
+            width:1200px;
+            max-width:95%;
+            margin:40px auto;
+            background:#fff;
+            border:1px solid #e5e7eb;
+            border-radius:16px;
+            padding:32px;
+        }
+
+        .page-title{
+            font-size:28px;
+            font-weight:700;
+            margin-bottom:30px;
+        }
+
+        .top-section{
+            display:flex;
+            gap:30px;
+            align-items:center;
+            margin-bottom:30px;
+            position:relative;
+        }
+
+        .avatar{
+            width:120px;
+            height:120px;
+            border-radius:50%;
+            border:2px solid #e5e7eb;
+            object-fit:cover;
+        }
+
+        .avatar-placeholder{
+            width:120px;
+            height:120px;
+            border-radius:50%;
+            background:#1a5fff;
+            color:white;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:42px;
+            font-weight:700;
+        }
+
+        .avatar-edit-btn{
+            padding:6px 12px;
+            height:36px;
+            border:none;
+            border-radius:8px;
+            background:#1a5fff;
+            color:#fff;
+            font-size:13px;
+            font-weight:600;
+            cursor:pointer;
+        }
+
+        .section-title{
+            font-size:18px;
+            font-weight:700;
+            margin:25px 0 15px;
+        }
+
+        .grid{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:18px;
+        }
+
+        .field{
+            display:flex;
+            flex-direction:column;
+        }
+
+        label{
+            margin-bottom:6px;
+            font-size:14px;
+            font-weight:600;
+        }
+
+        input,
+        textarea{
+            padding:12px;
+            border:1px solid #d1d5db;
+            border-radius:10px;
+            font-size:14px;
+        }
+
+        textarea{
+            min-height:120px;
+            resize:vertical;
+        }
+
+        .full{
+            grid-column:1 / -1;
+        }
+
+        .save-btn{
+            margin-top:25px;
+            background:#1a5fff;
+            color:white;
+            border:none;
+            padding:12px 26px;
+            border-radius:10px;
+            cursor:pointer;
+            font-size:15px;
+            font-weight:600;
+        }
+
+        .save-btn:hover{
+            background:#1450e0;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+  <a class="logo" href="{% url 'home' %}">
+    <img src="{% static 'images/logo.png' %}" class="logo-img">
+</a>
+  </a>
+  <div class="nav-right">
+    <a href="{% url 'my_applications' %}" class="applied-link">Applied Jobs</a>
+    <span class="nav-sep">|</span>
+    <span class="hi-name">Hi, {{ request.user.name }}</span>
+    <div id="avatarBtn">
+        {% if request.user.avatar %}
+            <img
+                src="{% static 'avatars/' %}{{ request.user.avatar }}"
+                class="u-avatar"
+            >
+        {% else %}
+            <div class="u-avatar">
+                {{ request.user.name|first|upper }}
+            </div>
+        {% endif %}
+    </div>
+    <div class="profile-drop" id="profileDrop">
+      <a href="#">
+        <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 13c0-3.038 2.462-5.5 5.5-5.5s5.5 2.462 5.5 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        Manage account
+      </a>
+      <a href="{% url 'logout' %}" class="logout">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M6 14H3a1 1 0 01-1-1V3a1 1 0 011-1h3M10 11l3-3-3-3M13 8H6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Sign out
+      </a>
+    </div>
+  </div>
+</nav>
+
+<div class="profile-card">
+
+    <h1 class="page-title">My Profile</h1>
+
+    <form
+        method="POST"
+        action="{% url 'update_profile' %}"
+        enctype="multipart/form-data"
+    >
+        {% csrf_token %}
+
+        <div class="top-section">
+            <div class="avatar-wrap">
+                {% if request.user.avatar %}
+                    {% load static %}
+                    <img
+                        src="{% static 'avatars/' %}{{ request.user.avatar }}"
+                        class="avatar"
+                    >
+                {% else %}
+                    <div class="avatar-placeholder">
+                        {{ request.user.name|first|upper }}
+                    </div>
+                {% endif %}
+
+                <button
+                    type="button"
+                    class="avatar-edit"
+                    onclick="toggleAvatars()"
+                >
+                    <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                    >
+                        <path
+                            d="M16.862 3.487a2.25 2.25 0 113.182 3.182L8.25 18.463 4 20l1.537-4.25L16.862 3.487z"
+                            stroke="black"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="avatar-grid" id="avatarGrid">
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="woman1.png" {% if request.user.avatar == 'woman1.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/woman1.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="woman2.png" {% if request.user.avatar == 'woman2.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/woman2.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="woman3.png" {% if request.user.avatar == 'woman3.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/woman3.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="woman4.png" {% if request.user.avatar == 'woman4.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/woman4.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="woman5.png" {% if request.user.avatar == 'woman5.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/woman5.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="woman6.png" {% if request.user.avatar == 'woman6.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/woman6.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="woman7.png" {% if request.user.avatar == 'woman7.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/woman7.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="woman8.png" {% if request.user.avatar == 'woman8.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/woman8.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="woman9.png" {% if request.user.avatar == 'woman9.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/woman9.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="woman10.png" {% if request.user.avatar == 'woman10.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/woman10.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="man1.png" {% if request.user.avatar == 'man1.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/man1.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="man2.png" {% if request.user.avatar == 'man2.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/man2.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="man3.png" {% if request.user.avatar == 'man3.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/man3.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="man4.png" {% if request.user.avatar == 'man4.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/man4.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="man5.png" {% if request.user.avatar == 'man5.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/man5.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="man6.png" {% if request.user.avatar == 'man6.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/man6.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="man7.png" {% if request.user.avatar == 'man7.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/man7.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="man8.png" {% if request.user.avatar == 'man8.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/man8.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="man9.png" {% if request.user.avatar == 'man9.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/man9.png' %}">
+                </label>
+
+                <label class="avatar-option">
+                    <input type="radio" name="avatar" value="man10.png" {% if request.user.avatar == 'man10.png' %}checked{% endif %}>
+                    <img src="{% static 'avatars/man10.png' %}">
+                </label>
+            </div>
+
+        </div>
+
+        <div class="section-title">
+            Personal Information
+        </div>
+
+        <div class="grid">
+
+            <div class="field">
+                <label>Full Name</label>
+                <input
+                    type="text"
+                    name="name"
+                    value="{{ request.user.name }}"
+                >
+            </div>
+
+            <div class="field">
+                <label>Email</label>
+                <input
+                    type="email"
+                    value="{{ request.user.email }}"
+                    readonly
+                >
+            </div>
+
+            <div class="field">
+                <label>Phone Number</label>
+                <input
+                    type="text"
+                    name="phone"
+                    value="{{ request.user.phone }}"
+                >
+            </div>
+
+            <div class="field">
+                <label>Location</label>
+                <input
+                    type="text"
+                    name="location"
+                    value="{{ request.user.location }}"
+                >
+            </div>
+
+        </div>
+
+        <div class="section-title">
+            Education
+        </div>
+
+        <div class="grid">
+
+            <div class="field">
+                <label>College Name</label>
+                <input
+                    type="text"
+                    name="college_name"
+                    value="{{ request.user.college_name }}"
+                >
+            </div>
+
+            <div class="field">
+                <label>Graduation Year</label>
+                <input
+                    type="text"
+                    name="graduation_year"
+                    value="{{ request.user.graduation_year }}"
+                >
+            </div>
+
+            <div class="field">
+                <label>CGPA</label>
+                <input
+                    type="text"
+                    name="cgpa"
+                    value="{{ request.user.cgpa }}"
+                >
+            </div>
+
+        </div>
+
+        <div class="section-title">
+            Professional Information
+        </div>
+
+        <div class="grid">
+
+            <div class="field full">
+                <label>Skills</label>
+                <textarea
+                    name="skills"
+                >{{ request.user.skills }}</textarea>
+            </div>
+
+            <div class="field full">
+                <label>About Me</label>
+                <textarea
+                    name="bio"
+                >{{ request.user.bio }}</textarea>
+            </div>
+
+        </div>
+
+        <div class="section-title">
+            Links
+        </div>
+
+        <div class="grid">
+
+            <div class="field">
+                <label>LinkedIn</label>
+                <input
+                    type="url"
+                    name="linkedin"
+                    value="{{ request.user.linkedin }}"
+                >
+            </div>
+
+            <div class="field">
+                <label>GitHub</label>
+                <input
+                    type="url"
+                    name="github"
+                    value="{{ request.user.github }}"
+                >
+            </div>
+
+        </div>
+
+        <button
+            type="submit"
+            class="save-btn"
+        >
+            Save Changes
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+const avatarBtn = document.getElementById('avatarBtn');
+const profileDrop = document.getElementById('profileDrop');
+
+avatarBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    profileDrop.classList.toggle('open');
+});
+
+document.addEventListener('click', function() {
+    profileDrop.classList.remove('open');
+});
+</script>
+
+<script>
+function toggleAvatars() {
+    const grid = document.getElementById('avatarGrid');
+
+    if (grid.style.display === 'grid') {
+        grid.style.display = 'none';
+    } else {
+        grid.style.display = 'grid';
+    }
+}
+</script>
+
+</body>
+</html>

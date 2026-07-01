@@ -1,0 +1,416 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>InsiderJobs – {{ job.title }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root {
+      --blue:#1a5fff; --blue-light:#eff6ff; --blue-hover:#1450e0;
+      --text:#111827; --muted:#6b7280; --border:#e5e7eb; --bg:#f9fafb; --white:#fff;
+      --red:#dc2626; --tag-loc:#f0f4ff; --tag-loc-c:#3b5bdb; --tag-lvl:#fff0f0; --tag-lvl-c:#e03131;
+    }
+    body { font-family:'Inter',sans-serif; color:var(--text); background:var(--white); display:flex; flex-direction:column; min-height:100vh; }
+
+    /* NAV */
+    nav {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:0 60px; height:64px; background:var(--white); border-bottom:1px solid var(--border);
+      position:sticky; top:0; z-index:200;
+    }
+    .logo { display:flex; align-items:center; gap:8px; text-decoration:none; }
+    .logo span { font-family:'Sora',sans-serif; font-weight:700; font-size:18px; color:var(--text); }
+    .logo span em { color:var(--blue); font-style:normal; }
+    .nav-right { display:flex; align-items:center; gap:16px; position:relative; }
+    .applied-link { font-size:14px; font-weight:600; color:var(--text); text-decoration:none; }
+    .applied-link:hover { color:var(--blue); }
+    .nav-sep { color:var(--border); font-size:18px; }
+    .hi-name { font-size:14px; font-weight:500; }
+    .nav-link { font-size:14px; font-weight:500; color:var(--text); text-decoration:none; }
+    .nav-link:hover { color:var(--blue); }
+    .btn-login { background:var(--blue); color:#fff; border:none; padding:10px 28px; border-radius:25px; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit; }
+    .btn-login:hover { background:var(--blue-hover); }
+    .u-avatar { width:34px; height:34px; border-radius:50%; border:1.5px solid var(--border); background:var(--blue); display:flex; align-items:center; justify-content:center; cursor:pointer; font-weight:700; font-size:14px; color:#fff; }
+    .profile-drop { display:none; position:absolute; top:calc(100% + 10px); right:0; background:#fff; border:1px solid var(--border); border-radius:12px; box-shadow:0 8px 28px rgba(0,0,0,.12); min-width:160px; overflow:hidden; z-index:300; }
+    .profile-drop.open { display:block; }
+    .profile-drop a { display:flex; align-items:center; gap:10px; padding:12px 16px; font-size:13.5px; font-weight:500; color:var(--text); text-decoration:none; transition:background .15s; }
+    .profile-drop a:hover { background:var(--bg); }
+    .profile-drop a.logout { color:var(--red); }
+    .profile-drop a svg { width:15px; height:15px; }
+
+    /* MESSAGES */
+    .msg-wrap { padding:10px 48px; }
+    .msg { padding:10px 16px; border-radius:8px; font-size:13.5px; font-weight:500; margin-bottom:8px; }
+    .msg.error { background:#fef2f2; color:#dc2626; border:1px solid #fecaca; }
+    .msg.success { background:#f0fdf4; color:#16a34a; border:1px solid #bbf7d0; }
+
+    /* HERO CARD */
+    .hero-card { margin:28px 48px; border-radius:14px; padding:32px 36px; background:linear-gradient(135deg,#e8f0fe 0%,#dbeafe 100%); display:flex; align-items:center; justify-content:space-between; }
+    .hero-left { display:flex; align-items:center; gap:24px; }
+    .company-box { width:80px; height:80px; background:#fff; border-radius:12px; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-family:'Sora',sans-serif; font-size:36px; font-weight:900; color:var(--blue); }
+    .job-info h1 { font-family:'Sora',sans-serif; font-size:26px; font-weight:800; color:var(--text); margin-bottom:10px; }
+    .meta-row { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+    .meta { display:flex; align-items:center; gap:6px; font-size:13.5px; color:var(--muted); }
+    .meta svg { width:15px; height:15px; flex-shrink:0; }
+    .hero-right { text-align:right; flex-shrink:0; }
+    .btn-apply-hero { background:var(--blue); color:#fff; border:none; padding:12px 28px; border-radius:9px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; display:inline-block; margin-bottom:8px; transition:background .2s; text-decoration:none; }
+    .btn-apply-hero:hover { background:var(--blue-hover); }
+    .btn-apply-hero.applied { background:#6b7280; cursor:default; pointer-events:none; }
+    .posted { font-size:12px; color:var(--muted); }
+
+    /* APPLY MODAL */
+    .apply-overlay { display:none; position:fixed; inset:0; z-index:1000; background:rgba(10,5,30,.5); backdrop-filter:blur(7px); align-items:center; justify-content:center; }
+    .apply-overlay.open { display:flex; }
+    .apply-card { background:#fff; border-radius:16px; padding:36px 32px; width:100%; max-width:420px; position:relative; box-shadow:0 24px 64px rgba(0,0,0,.2); }
+    .apply-card h2 { font-family:'Sora',sans-serif; font-size:20px; font-weight:700; margin-bottom:6px; }
+    .apply-card p { font-size:13px; color:var(--muted); margin-bottom:24px; }
+    .apply-close { position:absolute; top:14px; right:16px; background:none; border:none; font-size:22px; color:var(--muted); cursor:pointer; }
+    .file-label { display:block; font-size:13px; font-weight:600; color:var(--text); margin-bottom:8px; }
+    .file-input { width:100%; border:1.5px dashed var(--border); border-radius:10px; padding:20px; text-align:center; font-size:13px; color:var(--muted); cursor:pointer; margin-bottom:20px; }
+    .file-input input { display:none; }
+    .file-input:hover { border-color:var(--blue); color:var(--blue); }
+    .btn-submit-apply { width:100%; background:var(--blue); color:#fff; border:none; padding:13px; border-radius:9px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; }
+    .btn-submit-apply:hover { background:var(--blue-hover); }
+
+    /* LOGIN MODAL */
+    .modal-overlay { display:none; position:fixed; inset:0; z-index:1000; background:rgba(10,5,30,.5); backdrop-filter:blur(7px); align-items:center; justify-content:center; }
+    .modal-overlay.open { display:flex; }
+    .modal-card { background:#fff; border-radius:20px; padding:40px 36px 32px; width:100%; max-width:400px; position:relative; box-shadow:0 24px 64px rgba(0,0,0,.22); }
+    .modal-close { position:absolute; top:16px; right:18px; background:none; border:none; font-size:22px; color:var(--muted); cursor:pointer; }
+    .modal-title { font-family:'Sora',sans-serif; font-size:22px; font-weight:700; text-align:center; margin-bottom:6px; }
+    .modal-sub { font-size:13px; color:var(--muted); text-align:center; margin-bottom:24px; }
+    .fgrp { margin-bottom:14px; }
+    .fiw { display:flex; align-items:center; gap:10px; border:1.5px solid var(--border); border-radius:30px; padding:0 16px; }
+    .fiw:focus-within { border-color:var(--blue); }
+    .fiw svg { width:16px; height:16px; color:var(--muted); flex-shrink:0; }
+    .fiw input { border:none; outline:none; font-family:inherit; font-size:14px; color:var(--text); background:transparent; width:100%; padding:13px 0; }
+    .fiw input::placeholder { color:var(--muted); }
+    .btn-modal { width:100%; background:var(--blue); color:#fff; border:none; padding:14px; border-radius:30px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; margin-bottom:16px; }
+    .modal-sw { font-size:13px; color:var(--muted); text-align:center; }
+    .modal-sw a { color:var(--blue); font-weight:600; cursor:pointer; text-decoration:none; }
+    .mpanel { display:none; }
+    .mpanel.active { display:block; }
+
+    /* BODY */
+    .body-wrap { display:flex; gap:36px; padding:0 48px 48px; flex:1; align-items:flex-start; margin-top:28px; }
+    .job-detail { flex:1; min-width:0; }
+    .ds { margin-bottom:28px; }
+    .ds h2 { font-family:'Sora',sans-serif; font-size:17px; font-weight:700; margin-bottom:10px; }
+    .ds p { font-size:14px; color:var(--muted); line-height:1.75; margin-bottom:10px; }
+    .ds ol { padding-left:20px; }
+    .ds ol li { font-size:14px; color:var(--muted); line-height:1.8; }
+
+    /* MORE JOBS */
+    .more-jobs { width:300px; flex-shrink:0; }
+    .more-jobs h3 { font-family:'Sora',sans-serif; font-size:15px; font-weight:700; margin-bottom:16px; }
+    .mini-card { border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; transition:box-shadow .2s, transform .18s; }
+    .mini-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.08); transform:translateY(-2px); }
+    .mini-co { font-family:'Sora',sans-serif; font-size:18px; font-weight:800; color:var(--blue); margin-bottom:8px; display:block; }
+    .mini-title { font-family:'Sora',sans-serif; font-size:14px; font-weight:700; margin-bottom:8px; }
+    .tags { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+    .jtag { font-size:11.5px; font-weight:500; padding:4px 11px; border-radius:6px; border:1px solid; }
+    .jtag.loc { background:var(--tag-loc); color:var(--tag-loc-c); border-color:#c5d3f8; }
+    .jtag.lvl { background:var(--tag-lvl); color:var(--tag-lvl-c); border-color:#fcc; }
+    .mini-desc { font-size:12.5px; color:var(--muted); line-height:1.65; margin-bottom:14px; }
+    .mini-actions { display:flex; gap:8px; }
+    .btn-mini-apply { background:var(--blue); color:#fff; border:none; padding:8px 16px; border-radius:7px; font-size:12.5px; font-weight:600; cursor:pointer; font-family:inherit; text-decoration:none; display:inline-block; }
+    .btn-mini-apply:hover { background:var(--blue-hover); }
+    .btn-mini-learn { background:#fff; color:var(--text); border:1.5px solid var(--border); padding:8px 14px; border-radius:7px; font-size:12.5px; font-weight:500; text-decoration:none; display:inline-block; }
+    .btn-mini-learn:hover { border-color:var(--blue); color:var(--blue); }
+
+    footer { padding:20px 48px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+    .footer-sep { border-left:1px solid var(--border); padding-left:20px; font-size:12px; color:var(--muted); }
+    .socials { display:flex; gap:8px; }
+    .soc { width:28px; height:28px; border-radius:50%; border:1.5px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px; text-decoration:none; }
+    .soc:hover { border-color:var(--blue); color:var(--blue); }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="logo" href="{% url 'home' %}">
+    <img src="{% static 'images/logo.svg' %}" class="logo-img">
+  </a>
+  <div class="nav-right">
+    {% if user.is_authenticated %}
+      {% if user.role == 'job_seeker' %}
+        <a href="{% url 'my_applications' %}" class="applied-link">Applied Jobs</a>
+        <span class="nav-sep">|</span>
+        <span class="hi-name">Hi, {{ user.name }}</span>
+            <div id="avatarBtn">
+              {% if request.user.avatar %}
+                  <img
+                      src="{% static 'avatars/' %}{{ request.user.avatar }}"
+                      class="u-avatar"
+                  >
+              {% else %}
+                  <div class="u-avatar">
+                      {{ request.user.name|first|upper }}
+                  </div>
+              {% endif %}
+            </div>
+        <div class="profile-drop" id="profileDrop">
+          <a href="{% url 'profile' %}">
+            <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 13c0-3.038 2.462-5.5 5.5-5.5s5.5 2.462 5.5 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Manage account
+          </a>
+          <a href="{% url 'logout' %}" class="logout">
+            <svg viewBox="0 0 16 16" fill="none"><path d="M6 14H3a1 1 0 01-1-1V3a1 1 0 011-1h3M10 11l3-3-3-3M13 8H6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Sign out
+          </a>
+        </div>
+      {% elif user.role == 'recruiter' %}
+        <a href="{% url 'recruiter_dashboard' %}" class="applied-link">Dashboard</a>
+        <span class="nav-sep">|</span>
+        <span class="hi-name">{{ user.company_name }}</span>
+        <div class="u-avatar" id="avatarBtn">{{ user.company_name|first|upper }}</div>
+        <div class="profile-drop" id="profileDrop">
+          <a href="{% url 'logout' %}" class="logout">
+            <svg viewBox="0 0 16 16" fill="none"><path d="M6 14H3a1 1 0 01-1-1V3a1 1 0 011-1h3M10 11l3-3-3-3M13 8H6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Sign out
+          </a>
+        </div>
+      {% endif %}
+    {% else %}
+      <a href="#" class="nav-link" id="navRecruiterLogin">Recruiter Login</a>
+      <button class="btn-login" id="navLoginBtn">Login</button>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- MESSAGES -->
+{% if messages %}
+<div class="msg-wrap">
+  {% for message in messages %}
+    <div class="msg {{ message.tags }}">{{ message }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- HERO CARD -->
+<div class="hero-card">
+  <div class="hero-left">
+    <div class="company-box">{{ job.recruiter.company_name|first|upper }}</div>
+    <div class="job-info">
+      <h1>{{ job.title }}</h1>
+      <div class="meta-row">
+        <div class="meta">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M2 6h12" stroke="currentColor" stroke-width="1.4"/></svg>
+          {{ job.recruiter.company_name }}
+        </div>
+        <div class="meta">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5C5.515 1.5 3.5 3.515 3.5 6c0 3.5 4.5 8.5 4.5 8.5S12.5 9.5 12.5 6c0-2.485-2.015-4.5-4.5-4.5z" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="6" r="1.5" stroke="currentColor" stroke-width="1.4"/></svg>
+          {{ job.location }}
+        </div>
+        <div class="meta">
+          <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 13c0-3.038 2.462-5.5 5.5-5.5s5.5 2.462 5.5 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          {{ job.level }}
+        </div>
+        <div class="meta">
+          <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.5l2 1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          CTC: {{ job.salary }}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-right">
+    {% if user.is_authenticated and user.role == 'job_seeker' %}
+      {% if has_applied %}
+        <span class="btn-apply-hero applied">Already Applied</span>
+      {% else %}
+        <button class="btn-apply-hero" onclick="openApplyModal()">Apply now</button>
+      {% endif %}
+    {% elif user.role == 'recruiter' %}
+      <!-- recruiter ko apply nahi karna -->
+    {% else %}
+      <button class="btn-apply-hero" onclick="openLoginModal()">Apply now</button>
+    {% endif %}
+    <div class="posted">Posted {{ job.created_at|timesince }} ago</div>
+  </div>
+</div>
+
+<!-- BODY -->
+<div class="body-wrap">
+  <div class="job-detail">
+    <div class="ds">
+      <h1><b>Job description</b></h1>
+      <p>{{ job.description|safe }}</p>
+    </div>
+
+    <!-- Apply button at bottom -->
+    {% if user.is_authenticated and user.role == 'job_seeker' %}
+      {% if has_applied %}
+        <span class="btn-apply-hero applied" style="display:inline-block;padding:11px 28px;border-radius:9px;font-size:14px;font-weight:700;">Already Applied</span>
+      {% else %}
+        <button class="btn-apply-hero" onclick="openApplyModal()">Apply now</button>
+      {% endif %}
+    {% elif not user.is_authenticated %}
+      <button class="btn-apply-hero" onclick="openLoginModal()">Apply now</button>
+    {% endif %}
+  </div>
+
+  <!-- MORE JOBS -->
+  <div class="more-jobs">
+    <h3>More jobs from {{ job.recruiter.company_name }}</h3>
+    {% for j in more_jobs %}
+    <div class="mini-card">
+      <span class="mini-co">{{ j.recruiter.company_name|first|upper }}</span>
+      <div class="mini-title">{{ j.title }}</div>
+      <div class="tags">
+        <span class="jtag loc">{{ j.location }}</span>
+        <span class="jtag lvl">{{ j.level }}</span>
+      </div>
+      <p class="mini-desc">{{ j.description|truncatewords:15 }}</p>
+      <div class="mini-actions">
+        <a href="{% url 'job_detail' j.id %}" class="btn-mini-apply">Apply now</a>
+        <a href="{% url 'job_detail' j.id %}" class="btn-mini-learn">Learn more</a>
+      </div>
+    </div>
+    {% empty %}
+    <p style="font-size:13px;color:var(--muted);">No other jobs from this company.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div style="display:flex;align-items:center;gap:20px;">
+    <a class="logo" href="{% url 'home' %}">
+      <svg width="22" height="22" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="13" fill="#1a5fff"/><path d="M9 14.5l3.5 3.5L19 10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><em>Insider</em>jobs</span>
+    </a>
+    <span class="footer-sep">Copyright @InsiderJobs | All right reserved.</span>
+  </div>
+  <div class="socials">
+    <a href="#" class="soc">f</a><a href="#" class="soc">𝕏</a><a href="#" class="soc">◎</a>
+  </div>
+</footer>
+
+<!-- APPLY MODAL (only for logged in job seekers) -->
+{% if user.is_authenticated and user.role == 'job_seeker' %}
+<div class="apply-overlay" id="applyOverlay">
+  <div class="apply-card">
+    <button class="apply-close" onclick="closeApplyModal()">&times;</button>
+    <h2>Apply for {{ job.title }}</h2>
+    <p>Upload your resume to apply for this position at {{ job.recruiter.company_name }}</p>
+    <form method="POST" action="{% url 'apply_job' job.id %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <label class="file-label">Upload Resume (PDF)</label>
+      <label class="file-input" for="resumeFile">
+        <input type="file" id="resumeFile" name="resume" accept=".pdf,.doc,.docx" required onchange="updateFileName(this)"/>
+        <span id="fileNameDisplay">📄 Click to choose file</span>
+      </label>
+      <button type="submit" class="btn-submit-apply">Submit Application</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- LOGIN MODAL (for guests) -->
+{% if not user.is_authenticated %}
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeLoginModal()">&times;</button>
+    <div class="mpanel active" id="panel-seeker-login">
+      <div class="modal-title">Sign in to Apply</div>
+      <div class="modal-sub">Please login to apply for this job</div>
+      <form method="POST" action="{% url 'seeker_login' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'job_detail' job.id %}"/>
+        <div class="fgrp"><div class="fiw">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M2 6l6 4 6-4" stroke="currentColor" stroke-width="1.4"/></svg>
+          <input type="email" name="email" placeholder="Email address" required/>
+        </div></div>
+        <div class="fgrp"><div class="fiw">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5 7V5a3 3 0 116 0v2" stroke="currentColor" stroke-width="1.4"/></svg>
+          <input type="password" name="password" placeholder="Password" required/>
+        </div></div>
+        <button type="submit" class="btn-modal">Sign In</button>
+      </form>
+      <div class="modal-sw">Don't have an account? <a onclick="showPanel('seeker-signup')">Sign up</a></div>
+    </div>
+    <div class="mpanel" id="panel-seeker-signup">
+      <div class="modal-title">Create your account</div>
+      <div class="modal-sub">Sign up to apply for jobs</div>
+      <form method="POST" action="{% url 'seeker_register' %}">
+        {% csrf_token %}
+        <div class="fgrp"><div class="fiw">
+          <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 13c0-3.038 2.462-5.5 5.5-5.5s5.5 2.462 5.5 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <input type="text" name="name" placeholder="Full Name" required/>
+        </div></div>
+        <div class="fgrp"><div class="fiw">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M2 6l6 4 6-4" stroke="currentColor" stroke-width="1.4"/></svg>
+          <input type="email" name="email" placeholder="Email address" required/>
+        </div></div>
+        <div class="fgrp"><div class="fiw">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5 7V5a3 3 0 116 0v2" stroke="currentColor" stroke-width="1.4"/></svg>
+          <input type="password" name="password" placeholder="Password" required/>
+        </div></div>
+        <button type="submit" class="btn-modal">Sign Up</button>
+      </form>
+      <div class="modal-sw">Already have an account? <a onclick="showPanel('seeker-login')">Sign in</a></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+// Avatar dropdown
+const avatarBtn = document.getElementById('avatarBtn');
+const profileDrop = document.getElementById('profileDrop');
+if (avatarBtn) {
+  avatarBtn.addEventListener('click', e => { e.stopPropagation(); profileDrop.classList.toggle('open'); });
+  document.addEventListener('click', () => profileDrop.classList.remove('open'));
+}
+
+// Nav buttons for guests
+const recBtn = document.getElementById('navRecruiterLogin');
+const loginBtn = document.getElementById('navLoginBtn');
+if (recBtn) recBtn.addEventListener('click', e => { e.preventDefault(); openLoginModal(); });
+if (loginBtn) loginBtn.addEventListener('click', () => openLoginModal());
+
+// Apply modal
+function openApplyModal() {
+  document.getElementById('applyOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeApplyModal() {
+  document.getElementById('applyOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// Login modal
+function openLoginModal() {
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLoginModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function showPanel(name) {
+  document.querySelectorAll('.mpanel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+function updateFileName(input) {
+  const display = document.getElementById('fileNameDisplay');
+  if (input.files && input.files[0]) {
+    display.textContent = '✅ ' + input.files[0].name;
+  }
+}
+
+// Close on outside click
+const applyOverlay = document.getElementById('applyOverlay');
+const loginOverlay = document.getElementById('modalOverlay');
+if (applyOverlay) applyOverlay.addEventListener('click', e => { if(e.target === applyOverlay) closeApplyModal(); });
+if (loginOverlay) loginOverlay.addEventListener('click', e => { if(e.target === loginOverlay) closeLoginModal(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') { closeApplyModal(); closeLoginModal(); } });
+</script>
+</body>
+</html>
